@@ -52,12 +52,13 @@ def test_get_ready_song_has_six_stems_with_urls():
 
 
 def test_unseparated_song_has_no_stems_but_has_preview():
-    res = client.get("/songs/echoes-in-static")
+    res = client.get("/songs/demo-track")
     assert res.status_code == 200
     song = res.json()
     assert song["status"] == "queued"
     assert song["stems"] == []
-    assert song["originalUrl"].endswith("/media/sources/echoes-in-static.wav")
+    assert song["originalUrl"].endswith("/media/sources/demo-track.wav")
+    assert 75 < song["durationSec"] < 76  # read from the real demo recording
 
 
 def test_unknown_song_404():
@@ -65,6 +66,28 @@ def test_unknown_song_404():
 
 
 def test_stems_endpoint_matches_get_song():
-    a = client.get("/songs/gravity").json()
-    b = client.get("/songs/gravity/stems").json()
+    a = client.get("/songs/neon-skyline").json()
+    b = client.get("/songs/neon-skyline/stems").json()
     assert a == b
+
+
+def test_uploading_the_bundled_demo_dedups_to_the_seeded_song():
+    """The seeded demo is fingerprinted like an upload, so re-uploading the same
+    file lands on the existing library entry instead of creating a duplicate."""
+    from stemme.seed import DEMO_FILE, DEMO_ID
+
+    res = client.post(
+        "/songs", files={"file": ("demo.wav", DEMO_FILE.read_bytes(), "audio/wav")}
+    )
+    assert res.status_code == 202
+    body = res.json()
+    assert body["deduped"] is True
+    assert body["songId"] == DEMO_ID
+
+
+def test_seed_is_idempotent():
+    db = get_sessionmaker()()
+    try:
+        assert seed(db) == 0
+    finally:
+        db.close()

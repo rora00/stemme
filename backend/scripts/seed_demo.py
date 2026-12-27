@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Seed the database + storage with demo songs.
+"""Seed the database + storage with the demo songs (see stemme/seed.py).
 
-Storage-agnostic: uploads the repo's synthetic audio (frontend/public/samples)
+Storage-agnostic: uploads the repo's sample audio (frontend/public/samples + backend/samples)
 through the active storage adapter — local disk when STEMME_STORAGE_BACKEND=local,
 or the Supabase/R2 bucket otherwise — then inserts the matching rows. Run once for
 local dev, or after switching storage backends to populate the new target.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from stemme.config import get_settings
 from stemme.db import get_sessionmaker, init_db, is_sqlite
-from stemme.seed import READY, STEMS, UNSEPARATED, seed, source_key, stem_key
+from stemme.seed import DEMO_FILE, DEMO_ID, READY, STEMS, UNSEPARATED, seed, source_key, stem_key
 from stemme.storage import get_storage
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -29,7 +29,9 @@ def main() -> None:
     print(f"uploading sample audio via storage backend: {backend} …")
 
     for sid, _, _ in READY + UNSEPARATED:
-        storage.put_bytes(source_key(sid), (SAMPLES / "mix.wav").read_bytes(), "audio/wav")
+        # The demo track is a real recording; everything else is the synthetic mix.
+        src = DEMO_FILE if sid == DEMO_ID else SAMPLES / "mix.wav"
+        storage.put_bytes(source_key(sid), src.read_bytes(), "audio/wav")
     for sid, _, _ in READY:
         for st in STEMS:
             storage.put_bytes(stem_key(sid, st), (SAMPLES / f"{st}.wav").read_bytes(), "audio/wav")
