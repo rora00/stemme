@@ -1,11 +1,15 @@
 # StemMe — Frontend
 
-Next.js 14 (App Router) + TypeScript + Tailwind UI for StemMe. It runs **fully
-against a mock API** — no backend required — so the whole experience (search,
-upload, simulated separation progress, and the multitrack stem player) works
-end-to-end today. Swapping in the real FastAPI backend later is a single env flag.
+Next.js 14 (App Router) + TypeScript + Tailwind UI for StemMe. It can run against
+the real FastAPI backend (real separation — the normal way, via `../dev.sh`; see the
+[root README](../README.md#quick-start-full-stack)) or **fully against a mock API** with
+no backend, which is handy for UI work: search, upload, *simulated* separation
+progress and the multitrack player all work, but nothing is actually separated.
+Switching is a single env flag.
 
-## Quick start
+## Quick start (mock API, no backend)
+
+For real stems from your own songs, use the [full-stack quick start](../README.md#quick-start-full-stack) instead.
 
 ```bash
 cd frontend
@@ -25,7 +29,7 @@ Configured via `.env.local` (see `.env.local.example`):
 | `NEXT_PUBLIC_API_MODE` | Behavior |
 |------------------------|----------|
 | `mock` (default) | In-browser `MockApiClient` — fixtures, simulated jobs, bundled audio |
-| `real` | `RealApiClient` against the FastAPI backend (not built yet — methods throw) |
+| `real` | `RealApiClient` against the FastAPI backend (`NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:8000`) — what `../dev.sh` uses |
 
 The UI only ever calls `getApiClient()` (`lib/api/index.ts`); no component knows
 which implementation is active.
@@ -52,10 +56,9 @@ scripts/gen_samples.py     Placeholder-audio generator
 public/samples/*.wav       Generated demo stems
 ```
 
-The contract this UI codes against is documented in [`../docs`](../docs) — notably
-[`07-api-layer.md`](../docs/07-api-layer.md) (API) and
-[`08-ui-design.md`](../docs/08-ui-design.md) (UX). When the backend exists, implement
-`lib/api/real.ts` to satisfy `ApiClient` and set `NEXT_PUBLIC_API_MODE=real`.
+The contract this UI codes against is documented in [`../docs/system-design`](../docs/system-design/README.md) — notably
+the API layer and UI design docs. `lib/api/real.ts` implements `ApiClient` against the
+FastAPI backend; `lib/api/mock.ts` is the in-browser stand-in.
 
 ## Scripts
 

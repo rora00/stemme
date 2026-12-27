@@ -20,7 +20,10 @@ dependencies = [
 dev = ["httpx>=0.27", "pytest>=8.0"]
 # Separation worker: the Demucs model + the RQ queue (prod). In dev these come
 # from the spike install (requirements-spike.txt) and the in-process thread queue.
-worker = ["demucs==4.0.1", "soundfile>=0.12", "rq>=1.16"]
+# numpy<2: on platforms whose newest torch is 2.2.x (e.g. Intel Macs) pip would
+# otherwise resolve numpy 2.x, and torch then fails with "Numpy is not available".
+# (numpy 1.x has no Python 3.13 wheels, hence the marker; torch 2.2 has none either.)
+worker = ["demucs==4.0.1", "soundfile>=0.12", "av>=12", "rq>=1.16", "numpy<2; python_version < '3.13'"]
 
 [build-system]
 requires = ["setuptools>=68"]

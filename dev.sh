@@ -15,12 +15,25 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # --- preflight ---------------------------------------------------------
 if [ ! -x "$ROOT/backend/.venv/bin/uvicorn" ]; then
   echo "✗ backend not set up. Run:"
-  echo "    cd backend && python3 -m venv .venv && ./.venv/bin/pip install -e '.[dev]'"
+  echo "    cd backend && python3 -m venv .venv && ./.venv/bin/pip install -e '.[dev,worker]'"
+  echo "  (needs Python 3.10–3.12; if 'python3 --version' is older or newer, use e.g. python3.12)"
   exit 1
 fi
 if [ ! -d "$ROOT/frontend/node_modules" ]; then
   echo "✗ frontend deps missing. Run:  cd frontend && npm install"
   exit 1
+fi
+
+# Warn (don't block) if the ML stack is missing or broken: the app still runs, but
+# "Split This" would fail only after the user has uploaded a song and waited.
+# Importing PyTorch is slow on a cold first run (~1 min), so say what we're doing.
+echo "▶ checking the ML stack (the first run can take a minute)…"
+if ! ML_ERR="$("$ROOT/backend/.venv/bin/python" -c \
+    "import demucs, soundfile, av, torch, numpy; torch.from_numpy(numpy.zeros(1))" 2>&1)"; then
+  echo "⚠ the ML stack (Demucs/PyTorch) is not usable — you can browse, but separating a song will fail:"
+  echo "    $(echo "$ML_ERR" | tail -n 1)"
+  echo "  fix:  cd backend && ./.venv/bin/pip install -e '.[dev,worker]'"
+  echo
 fi
 
 # First-run convenience: seed the demo library once (marker survives across DBs/

@@ -48,7 +48,10 @@ def _manifest_to_song_out(manifest: dict) -> SongOut:
             StemOut(
                 type=s["type"],
                 url=storage.signed_url(s["storage_key"]),
-                download_url=storage.signed_url(s["storage_key"]),
+                download_url=storage.signed_url(
+                    s["storage_key"],
+                    download_name=f"{manifest.get('title') or 'stem'} - {s['type']}.{s['format']}",
+                ),
                 format=s["format"],
             )
             for s in manifest.get("stems", [])

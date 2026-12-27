@@ -8,7 +8,12 @@ class ObjectStorage(Protocol):
 
     def download_to_path(self, key: str, dest: Path) -> Path: ...
 
-    def signed_url(self, key: str, expires_in: int | None = None) -> str: ...
+    def signed_url(
+        self, key: str, expires_in: int | None = None, download_name: str | None = None
+    ) -> str:
+        """URL to fetch `key`. With `download_name`, the response is served as an
+        attachment with that filename (so the browser saves it instead of playing it)."""
+        ...
 
     def exists(self, key: str) -> bool: ...
 
