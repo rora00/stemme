@@ -132,7 +132,7 @@ Press `Ctrl+C` to stop both.
 
 1. Click **Upload a song** and choose your own track (MP3, WAV, FLAC, M4A or OGG, up to 50 MB).
 2. Preview it, then press **Split This**.
-3. Wait for the progress bar. The first run downloads the ~50 MB model weights once; after that, separation time is roughly proportional to song length (on an older Intel MacBook CPU, the 75-second demo took about 3 minutes — a GPU is much faster).
+3. Wait for the progress bar. The very first separation is the slowest: it downloads the ~50 MB model weights once and loads PyTorch cold. After that, time is roughly proportional to song length — on an older Intel MacBook CPU the 75-second demo took about 3 minutes the first time and about 1½ minutes after (a GPU is much faster).
 4. Play the six stems together — mute, solo, and set the volume of each — and use the download button on a track to save that stem as a WAV (e.g. `My Song - vocals.wav`).
 
 Your stems are also plain files on disk at `backend/media/stems/<song-id>/` (`vocals.wav`, `drums.wav`, `bass.wav`, `guitar.wav`, `piano.wav`, `other.wav`).
@@ -172,6 +172,7 @@ Local dev needs no configuration out of the box. Set things up further only if y
 - **`pip install` fails with `setup.py not found` or `requires a different Python`** — your `python3` is older than 3.10. Delete the venv and recreate it with a supported interpreter: `rm -rf .venv && python3.12 -m venv .venv`, then run the `pip install` again.
 - **`No matching distribution found for torch`** — your Python is probably too new (3.13+) for PyTorch on your platform. Use Python 3.10–3.12.
 - **`dev.sh` says `backend not set up` / `frontend deps missing`** — run the one-time setup steps above; the message shows the exact command.
+- **`dev.sh` seems stuck on `checking the ML stack`** — on the very first run, importing PyTorch cold takes up to a minute; later runs start in seconds.
 - **`dev.sh` prints `⚠ the ML stack … is not usable`** — the app still starts, but separation will fail. Run the `fix:` command it prints: `cd backend && ./.venv/bin/pip install -e '.[dev,worker]'`. If the last line says `Numpy is not available`, you have NumPy 2.x with an older PyTorch; the same command pins `numpy<2`, or run `./.venv/bin/pip install 'numpy<2'`.
 - **Port already in use (`8000` or `3000`)** — something else is running there. Find it with `lsof -i :8000` (or `:3000`) and stop it, or edit the ports in `dev.sh`.
 

@@ -26,6 +26,8 @@ fi
 
 # Warn (don't block) if the ML stack is missing or broken: the app still runs, but
 # "Split This" would fail only after the user has uploaded a song and waited.
+# Importing PyTorch is slow on a cold first run (~1 min), so say what we're doing.
+echo "▶ checking the ML stack (the first run can take a minute)…"
 if ! ML_ERR="$("$ROOT/backend/.venv/bin/python" -c \
     "import demucs, soundfile, av, torch, numpy; torch.from_numpy(numpy.zeros(1))" 2>&1)"; then
   echo "⚠ the ML stack (Demucs/PyTorch) is not usable — you can browse, but separating a song will fail:"
