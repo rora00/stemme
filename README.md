@@ -74,6 +74,7 @@ The full design rationale, data model, and API contract are documented in [`docs
 
 ```
 backend/            FastAPI app, domain models, ML separator, worker (see backend/README.md)
+backend/samples/     Bundled demo recording seeded into the starter library
 frontend/           Next.js app (see frontend/README.md)
 docs/system-design/  Architecture, data model, API contract, roadmap
 backend-phases/      Phased implementation notes for the backend build-out
@@ -86,44 +87,64 @@ dev.sh               One-command launcher for backend + frontend together
 
 | Tool | Version | Needed for |
 |---|---|---|
+| [Python](https://www.python.org/) | **3.10 – 3.12** (3.12 recommended) | Backend + the separation model |
 | [Node.js](https://nodejs.org/) | 18.17+ (20 LTS recommended) | Frontend |
-| [Python](https://www.python.org/) | 3.10+ (3.11 recommended) | Backend |
+| Disk space | ~1.5 GB | PyTorch (~1 GB), `node_modules` (~330 MB), model weights (~50 MB) |
 
-No database, Redis, or object-storage account is required to run StemMe locally.
+- **Stick to 3.10 – 3.12.** Python 3.13+ is untested, and PyTorch has no wheels for it on some platforms (e.g. Intel Macs). If your default `python3` is older than 3.10 or is 3.13+, install a supported one (e.g. `brew install python@3.12`) and use `python3.12` in place of `python3` below.
+- A bash shell is required for `dev.sh`. It was tested on macOS; on Windows use WSL.
+- No database, Redis, or object-storage account is needed — everything runs locally.
 
 ### Quick start: full stack
 
-The default path: a real backend performing real separation, driving the real frontend.
+This is the default path: a real backend running real Demucs separation behind the real UI. **It's the only mode that turns your own songs into stems.**
 
 ```bash
-git clone <this-repo-url>
-cd music-extraction
+python3 --version     # must say 3.10, 3.11 or 3.12 — see Prerequisites if not
+node --version        # must be 18.17 or newer
 
-# One-time setup — backend
+git clone https://github.com/rora00/stemme.git
+cd stemme
+
+# 1. Backend (one-time). [worker] pulls in PyTorch + Demucs — a big download.
 cd backend
 python3 -m venv .venv
-./.venv/bin/pip install -e '.[dev,worker]'   # [worker] pulls in PyTorch + Demucs (large download)
+./.venv/bin/pip install -e '.[dev,worker]'
 cd ..
 
-# One-time setup — frontend
+# 2. Frontend (one-time)
 cd frontend
 npm install
 cd ..
 
-# Launch both
+# 3. Run both
 ./dev.sh
 ```
 
-`dev.sh` seeds a small demo library on first run, then starts:
+`dev.sh` seeds a tiny starter library on first run, then starts:
 
 - Backend — **http://localhost:8000**
 - Frontend — **http://localhost:3000** (pointed at the real backend)
 
-Press `Ctrl+C` to stop both. Open the frontend, upload a track, and press **Split This** to try it end to end.
+Press `Ctrl+C` to stop both.
+
+**Then, in the browser at http://localhost:3000:**
+
+1. Click **Upload a song** and choose your own track (MP3, WAV, FLAC, M4A or OGG, up to 50 MB).
+2. Preview it, then press **Split This**.
+3. Wait for the progress bar. The first run downloads the ~50 MB model weights once; after that, separation time is roughly proportional to song length (on an older Intel MacBook CPU, the 75-second demo took about 3 minutes — a GPU is much faster).
+4. Play the six stems together — mute, solo, and set the volume of each — and use the download button on a track to save that stem as a WAV (e.g. `My Song - vocals.wav`).
+
+Your stems are also plain files on disk at `backend/media/stems/<song-id>/` (`vocals.wav`, `drums.wav`, `bass.wav`, `guitar.wav`, `piano.wav`, `other.wav`).
+
+**Want something to try first?** The starter library has two songs:
+
+- **Demo track** — a real 75-second recording, not yet separated. Open it and press **Split This** to see what real separation sounds like.
+- **Neon Skyline** — a short synthetic sample that is already "separated", so you can explore the player instantly. Its stems are generated tones, not real separation output.
 
 ### Frontend only, no backend
 
-Want to explore the UI — search, upload, the multitrack player — without installing Python or any ML dependencies at all? The frontend ships with a full in-browser mock API.
+If you just want a look at the UI without installing Python or any ML dependencies, the frontend ships with an in-browser mock API:
 
 ```bash
 cd frontend
@@ -131,7 +152,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000**. Uploads, separation progress, and the player all work against fixture data and simulated jobs — nothing leaves the browser.
+Open **http://localhost:3000**. Everything runs against fixture data and *simulated* jobs, so **no real separation happens and your uploads are not processed** — use the full-stack quick start above for that.
 
 ### Configuration
 
@@ -142,12 +163,25 @@ Local dev needs no configuration out of the box. Set things up further only if y
 | Just run it locally (default) | Nothing — SQLite, local disk storage, and an in-process worker are used automatically |
 | Point a standalone frontend at a real backend | Set `NEXT_PUBLIC_API_MODE=real` — see [`frontend/README.md`](frontend/README.md#mock-vs-real-backend) (`./dev.sh` already does this for you) |
 | Connect real Postgres, Redis, or S3-compatible storage | Copy `backend/.env.example` to `backend/.env` and fill in credentials — see [`backend/README.md`](backend/README.md) |
+| Start over with a clean library | `rm -rf backend/media backend/stemme_dev.db backend/.seeded`, then re-run `./dev.sh` |
 
 ## Troubleshooting
 
-- **Port already in use (`8000` or `3000`)** — something else is already running there; stop it or edit the ports in `dev.sh`.
-- **First separation is slow** — the first job downloads the Demucs model weights and runs on CPU unless CUDA is available.
-- **Backend dependency or ML setup issues** — see [`backend/README.md`](backend/README.md).
+**Setup**
+
+- **`pip install` fails with `setup.py not found` or `requires a different Python`** — your `python3` is older than 3.10. Delete the venv and recreate it with a supported interpreter: `rm -rf .venv && python3.12 -m venv .venv`, then run the `pip install` again.
+- **`No matching distribution found for torch`** — your Python is probably too new (3.13+) for PyTorch on your platform. Use Python 3.10–3.12.
+- **`dev.sh` says `backend not set up` / `frontend deps missing`** — run the one-time setup steps above; the message shows the exact command.
+- **`dev.sh` prints `⚠ the ML stack … is not usable`** — the app still starts, but separation will fail. Run the `fix:` command it prints: `cd backend && ./.venv/bin/pip install -e '.[dev,worker]'`. If the last line says `Numpy is not available`, you have NumPy 2.x with an older PyTorch; the same command pins `numpy<2`, or run `./.venv/bin/pip install 'numpy<2'`.
+- **Port already in use (`8000` or `3000`)** — something else is running there. Find it with `lsof -i :8000` (or `:3000`) and stop it, or edit the ports in `dev.sh`.
+
+**Using the app**
+
+- **Separation is slow** — expected on CPU (see the timing above); the very first job also downloads the model weights. Progress is shown in the UI.
+- **A song shows "Separation failed"** — the UI only says it failed; the reason is the last line of the traceback printed in the terminal running `dev.sh`. Common causes are a missing/broken ML install (see above) or a file that isn't really audio. **Retry** starts a fresh job.
+- **Upload rejected** — the file must be audio (MP3, WAV, FLAC, M4A or OGG) and at most 50 MB.
+- **The library shows old or synthetic songs I didn't add** — it was seeded by an older version. Start over with the clean-library command in [Configuration](#configuration).
+- **More backend and ML detail** — see [`backend/README.md`](backend/README.md).
 
 ## Documentation
 

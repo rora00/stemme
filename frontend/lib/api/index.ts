@@ -9,7 +9,7 @@ let singleton: ApiClient | null = null;
 /**
  * Returns the singleton API client for the app. Selected by env:
  *   NEXT_PUBLIC_API_MODE=mock (default) -> MockApiClient (no backend)
- *   NEXT_PUBLIC_API_MODE=real           -> RealApiClient (FastAPI, not built yet)
+ *   NEXT_PUBLIC_API_MODE=real           -> RealApiClient (the FastAPI backend)
  *
  * The singleton matters for the mock: it holds in-session state (uploaded
  * songs, running jobs) that must persist across client-side navigation.
