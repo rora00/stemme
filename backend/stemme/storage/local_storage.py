@@ -7,6 +7,7 @@ audio playback) work in dev without any object store.
 """
 import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 from stemme.config import Settings
 
@@ -29,9 +30,15 @@ class LocalStorage:
         shutil.copyfile(self._path(key), dest)
         return dest
 
-    def signed_url(self, key: str, expires_in: int | None = None) -> str:
-        # Served by the StaticFiles mount in stemme/main.py.
-        return f"{self._base_url}/media/{key}"
+    def signed_url(
+        self, key: str, expires_in: int | None = None, download_name: str | None = None
+    ) -> str:
+        # Served by the StaticFiles mount in stemme/main.py, which turns the
+        # `download` query param into a Content-Disposition: attachment header.
+        url = f"{self._base_url}/media/{key}"
+        if download_name:
+            url += f"?download={quote(download_name)}"
+        return url
 
     def exists(self, key: str) -> bool:
         return self._path(key).exists()

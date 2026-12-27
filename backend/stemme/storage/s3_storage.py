@@ -7,6 +7,7 @@ which is what makes the future R2 migration a no-DB-change cutover (docs/04 §5)
 from pathlib import Path
 
 from stemme.config import Settings
+from stemme.storage.disposition import content_disposition
 
 
 class S3Storage:
@@ -49,10 +50,15 @@ class S3Storage:
         self.client.download_file(self.bucket, key, str(dest))
         return dest
 
-    def signed_url(self, key: str, expires_in: int | None = None) -> str:
+    def signed_url(
+        self, key: str, expires_in: int | None = None, download_name: str | None = None
+    ) -> str:
+        params = {"Bucket": self.bucket, "Key": key}
+        if download_name:
+            params["ResponseContentDisposition"] = content_disposition(download_name)
         return self.client.generate_presigned_url(
             "get_object",
-            Params={"Bucket": self.bucket, "Key": key},
+            Params=params,
             ExpiresIn=expires_in or self._settings.signed_url_ttl,
         )
 
