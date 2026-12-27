@@ -27,7 +27,7 @@ fi
 # Warn (don't block) if the ML stack is missing or broken: the app still runs, but
 # "Split This" would fail only after the user has uploaded a song and waited.
 if ! ML_ERR="$("$ROOT/backend/.venv/bin/python" -c \
-    "import demucs, soundfile, torch, numpy; torch.from_numpy(numpy.zeros(1))" 2>&1)"; then
+    "import demucs, soundfile, av, torch, numpy; torch.from_numpy(numpy.zeros(1))" 2>&1)"; then
   echo "⚠ the ML stack (Demucs/PyTorch) is not usable — you can browse, but separating a song will fail:"
   echo "    $(echo "$ML_ERR" | tail -n 1)"
   echo "  fix:  cd backend && ./.venv/bin/pip install -e '.[dev,worker]'"
